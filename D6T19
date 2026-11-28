@@ -1,0 +1,126 @@
+SQL QUERY 
+
+
+USE navee_db;
+
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS customers;
+
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(100),
+    city VARCHAR(50)
+);
+
+CREATE TABLE products (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    price DOUBLE
+);
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY,
+    customer_id INT,
+    product_id INT,
+    quantity INT,
+    total_amount DOUBLE,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id),
+    FOREIGN KEY (product_id) REFERENCES products(product_id)
+);
+
+INSERT INTO customers VALUES
+(1, 'Naveen', 'Palamaner'),
+(2, 'Likhith', 'Chittoor'),
+(3, 'Bindu', 'Tirupati'),
+(4, 'Saniya', 'Anantapur'),
+(5, 'Rahul', 'Nellore');
+
+INSERT INTO products VALUES
+(101, 'Laptop', 55000),
+(102, 'Wireless Mouse', 650),
+(103, 'Mechanical Keyboard', 2500),
+(104, 'Bluetooth Earbuds', 1800),
+(105, 'Smartwatch', 5000);
+
+INSERT INTO orders VALUES
+(1001, 1, 101, 1, 55000),
+(1002, 1, 102, 2, 1300),
+(1003, 2, 103, 1, 2500),
+(1004, 3, 104, 2, 3600),
+(1005, 3, 105, 1, 5000);
+
+
+
+
+JAVA CODE WITH JDBC CONNECTIONS 
+
+
+
+import java.sql.*;
+
+public class MultiTableCustomerPurchaseReport {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.println("--- Customer Names with Purchased Products ---");
+            String innerJoinSQL = "SELECT c.customer_name, p.product_name, o.quantity, o.total_amount " +
+                                  "FROM orders o " +
+                                  "INNER JOIN customers c ON o.customer_id = c.customer_id " +
+                                  "INNER JOIN products p ON o.product_id = p.product_id";
+            try (PreparedStatement psInner = con.prepareStatement(innerJoinSQL);
+                 ResultSet rsInner = psInner.executeQuery()) {
+                while (rsInner.next()) {
+                    System.out.println(
+                        "Customer: " + rsInner.getString("customer_name") +
+                        " | Product: " + rsInner.getString("product_name") +
+                        " | Quantity: " + rsInner.getInt("quantity") +
+                        " | Total Amount: " + rsInner.getDouble("total_amount")
+                    );
+                }
+            }
+
+            System.out.println("\n--- All Customers (Including Without Orders) ---");
+            String leftJoinSQL = "SELECT c.customer_id, c.customer_name, p.product_name, o.quantity, o.total_amount " +
+                                 "FROM customers c " +
+                                 "LEFT JOIN orders o ON c.customer_id = o.customer_id " +
+                                 "LEFT JOIN products p ON o.product_id = p.product_id";
+            try (PreparedStatement psLeft = con.prepareStatement(leftJoinSQL);
+                 ResultSet rsLeft = psLeft.executeQuery()) {
+                while (rsLeft.next()) {
+                    String product = rsLeft.getString("product_name");
+                    System.out.println(
+                        "ID: " + rsLeft.getInt("customer_id") +
+                        " | Customer: " + rsLeft.getString("customer_name") +
+                        " | Product: " + (product != null ? product : "No Orders") +
+                        " | Quantity: " + rsLeft.getInt("quantity") +
+                        " | Total Amount: " + rsLeft.getDouble("total_amount")
+                    );
+                }
+            }
+
+            System.out.println("\n--- Total Number of Orders Per Customer ---");
+            String countOrdersSQL = "SELECT c.customer_id, c.customer_name, COUNT(o.order_id) AS total_orders " +
+                                    "FROM customers c " +
+                                    "LEFT JOIN orders o ON c.customer_id = o.customer_id " +
+                                    "GROUP BY c.customer_id, c.customer_name";
+            try (PreparedStatement psCount = con.prepareStatement(countOrdersSQL);
+                 ResultSet rsCount = psCount.executeQuery()) {
+                while (rsCount.next()) {
+                    System.out.println(
+                        "ID: " + rsCount.getInt("customer_id") +
+                        " | Customer: " + rsCount.getString("customer_name") +
+                        " | Total Orders: " + rsCount.getInt("total_orders")
+                    );
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        }
+    }
+}
