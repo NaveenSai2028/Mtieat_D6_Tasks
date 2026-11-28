@@ -1,0 +1,83 @@
+SQL QUERY
+
+USE navee_db;
+
+CREATE TABLE users (
+    user_id INT PRIMARY KEY,
+    username VARCHAR(50),
+    password VARCHAR(255),
+    email VARCHAR(100)
+);
+
+
+JAVA CODE WITH JDBC CONNECTION 
+
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class LoginAuthenticationSystem {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.println("--- User Registration ---");
+            System.out.print("Enter User ID: ");
+            int userId = scanner.nextInt();
+            scanner.nextLine();
+
+            System.out.print("Enter Username: ");
+            String regUsername = scanner.nextLine();
+
+            System.out.print("Enter Password: ");
+            String regPassword = scanner.nextLine();
+
+            System.out.print("Enter Email: ");
+            String email = scanner.nextLine();
+
+            String insertSQL = "INSERT INTO users (user_id, username, password, email) VALUES (?, ?, ?, ?)";
+            try (PreparedStatement psInsert = con.prepareStatement(insertSQL)) {
+                psInsert.setInt(1, userId);
+                psInsert.setString(2, regUsername);
+                psInsert.setString(3, regPassword);
+                psInsert.setString(4, email);
+
+                if (psInsert.executeUpdate() > 0) {
+                    System.out.println("User registered successfully!");
+                }
+            }
+
+            System.out.println("\n--- User Login ---");
+            System.out.print("Enter Username: ");
+            String loginUsername = scanner.nextLine();
+
+            System.out.print("Enter Password: ");
+            String loginPassword = scanner.nextLine();
+
+            String selectSQL = "SELECT * FROM users WHERE username = ? AND password = ?";
+            try (PreparedStatement psSelect = con.prepareStatement(selectSQL)) {
+                psSelect.setString(1, loginUsername);
+                psSelect.setString(2, loginPassword);
+
+                try (ResultSet rs = psSelect.executeQuery()) {
+                    if (rs.next()) {
+                        System.out.println("Login successful! Welcome, " + rs.getString("username") + ".");
+                    } else {
+                        System.out.println("Invalid credentials! Login failed.");
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+}
+```[cite: 17]
