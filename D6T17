@@ -1,0 +1,101 @@
+SQL QUERIES
+
+
+USE navee_db;
+
+CREATE TABLE customer (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(100),
+    email VARCHAR(100),
+    phone VARCHAR(15)
+);
+
+INSERT INTO customer VALUES
+(1, 'Naveen', 'naveen@gmail.com', '9876543210'),
+(2, 'Likhith', 'likhith@gmail.com', '9876543211'),
+(3, 'Bindu', 'bindu@gmail.com', '9876543212'),
+(4, 'Rahul', 'rahul@gmail.com', '9876543213'),
+(5, 'Saniya', 'saniya@gmail.com', '9876543214'),
+(6, 'Harish', 'harish@gmail.com', '9876543215'),
+(7, 'Manojj', 'manojj@gmail.com', '9876543216'),
+(8, 'Vruthi', 'vruthi@gmail.com', '9876543217'),
+(9, 'Kiran', 'kiran@gmail.com', '9876543218'),
+(10, 'Divya', 'divya@gmail.com', '9876543219');
+
+
+
+JAVA CODE WITH JDBC CONNECTIONS
+
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class UpdateCustomerDetails {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.print("Enter Customer ID to search: ");
+            int customerId = scanner.nextInt();
+            scanner.nextLine();
+
+            String selectSQL = "SELECT * FROM customer WHERE customer_id = ?";
+            try (PreparedStatement psSelect = con.prepareStatement(selectSQL)) {
+                psSelect.setInt(1, customerId);
+
+                try (ResultSet rs = psSelect.executeQuery()) {
+                    if (rs.next()) {
+                        System.out.println("\n--- Existing Customer Details ---");
+                        System.out.println("Name: " + rs.getString("customer_name"));
+                        System.out.println("Existing Email: " + rs.getString("email"));
+                        System.out.println("Existing Phone: " + rs.getString("phone"));
+
+                        System.out.print("\nEnter New Email: ");
+                        String newEmail = scanner.nextLine();
+
+                        System.out.print("Enter New Phone Number: ");
+                        String newPhone = scanner.nextLine();
+
+                        String updateSQL = "UPDATE customer SET email = ?, phone = ? WHERE customer_id = ?";
+                        try (PreparedStatement psUpdate = con.prepareStatement(updateSQL)) {
+                            psUpdate.setString(1, newEmail);
+                            psUpdate.setString(2, newPhone);
+                            psUpdate.setInt(3, customerId);
+
+                            if (psUpdate.executeUpdate() > 0) {
+                                System.out.println("\nCustomer details updated successfully!");
+
+                                try (PreparedStatement psUpdatedSelect = con.prepareStatement(selectSQL)) {
+                                    psUpdatedSelect.setInt(1, customerId);
+                                    try (ResultSet rsUpdated = psUpdatedSelect.executeQuery()) {
+                                        if (rsUpdated.next()) {
+                                            System.out.println("\n--- Updated Customer Details ---");
+                                            System.out.println(
+                                                "ID: " + rsUpdated.getInt("customer_id") +
+                                                " | Name: " + rsUpdated.getString("customer_name") +
+                                                " | Email: " + rsUpdated.getString("email") +
+                                                " | Phone: " + rsUpdated.getString("phone")
+                                            );
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        System.out.println("No customer found with ID: " + customerId);
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+}
