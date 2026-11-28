@@ -1,0 +1,111 @@
+SQL QUERY
+
+USE navee_db;
+
+DROP TABLE IF EXISTS employee;
+
+CREATE TABLE employee (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(100),
+    department VARCHAR(50),
+    salary DOUBLE
+);
+
+INSERT INTO employee VALUES
+(101, 'Naveen', 'IT', 65000),
+(102, 'Likhith', 'IT', 52000),
+(103, 'Bindu', 'HR', 48000),
+(104, 'Rahul', 'HR', 42000),
+(105, 'Saniya', 'Finance', 70000),
+(106, 'Harish', 'Finance', 58000),
+(107, 'Manojj', 'Marketing', 46000),
+(108, 'Vruthi', 'Marketing', 54000),
+(109, 'Kiran', 'IT', 60000),
+(110, 'Divya', 'Operations', 50000);
+
+
+
+JAVA CODE WITG JDBC CONNECTION 
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class EmployeeDepartmentReport {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.print("Enter Department Name (IT/HR/Finance/Marketing/Operations): ");
+            String dept = scanner.nextLine();
+
+            String selectDeptSQL = "SELECT * FROM employee WHERE department = ?";
+            try (PreparedStatement psDept = con.prepareStatement(selectDeptSQL)) {
+                psDept.setString(1, dept);
+                try (ResultSet rsDept = psDept.executeQuery()) {
+                    System.out.println("\n--- Employees in " + dept + " Department ---");
+                    boolean found = false;
+                    while (rsDept.next()) {
+                        found = true;
+                        System.out.println(
+                            "ID: " + rsDept.getInt("emp_id") +
+                            " | Name: " + rsDept.getString("emp_name") +
+                            " | Dept: " + rsDept.getString("department") +
+                            " | Salary: " + rsDept.getDouble("salary")
+                        );
+                    }
+                    if (!found) {
+                        System.out.println("No employees found in this department.");
+                    }
+                }
+            }
+
+            System.out.println("\n--- Employee Count Per Department ---");
+            String countDeptSQL = "SELECT department, COUNT(*) AS emp_count FROM employee GROUP BY department";
+            try (PreparedStatement psCount = con.prepareStatement(countDeptSQL);
+                 ResultSet rsCount = psCount.executeQuery()) {
+                while (rsCount.next()) {
+                    System.out.println(
+                        "Department: " + rsCount.getString("department") +
+                        " | Total Employees: " + rsCount.getInt("emp_count")
+                    );
+                }
+            }
+
+            System.out.println("\n--- Average Salary of All Employees ---");
+            String avgSalarySQL = "SELECT AVG(salary) AS avg_salary FROM employee";
+            try (PreparedStatement psAvg = con.prepareStatement(avgSalarySQL);
+                 ResultSet rsAvg = psAvg.executeQuery()) {
+                if (rsAvg.next()) {
+                    System.out.println("Average Salary: " + rsAvg.getDouble("avg_salary"));
+                }
+            }
+
+            System.out.println("\n--- Employees Earning Above Department Average ---");
+            String aboveDeptAvgSQL = "SELECT e.emp_id, e.emp_name, e.department, e.salary " +
+                                     "FROM employee e " +
+                                     "WHERE e.salary > (SELECT AVG(salary) FROM employee WHERE department = e.department)";
+            try (PreparedStatement psAbove = con.prepareStatement(aboveDeptAvgSQL);
+                 ResultSet rsAbove = psAbove.executeQuery()) {
+                while (rsAbove.next()) {
+                    System.out.println(
+                        "ID: " + rsAbove.getInt("emp_id") +
+                        " | Name: " + rsAbove.getString("emp_name") +
+                        " | Dept: " + rsAbove.getString("department") +
+                        " | Salary: " + rsAbove.getDouble("salary")
+                    );
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+}
+```[cite: 17]
