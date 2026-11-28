@@ -1,0 +1,157 @@
+SQL QUERIES 
+
+
+
+
+USE navee_db;
+
+CREATE TABLE attendance (
+    attendance_id INT PRIMARY KEY,
+    student_id INT,
+    student_name VARCHAR(100),
+    total_classes INT,
+    attended_classes INT,
+    attendance_percentage DOUBLE
+);
+
+
+
+
+JAVA CODE WITH JDBC CONNECTIONS
+
+
+
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class StudentAttendanceManagement {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.print("Enter Attendance ID: ");
+            int attendanceId = scanner.nextInt();
+
+            System.out.print("Enter Student ID: ");
+            int studentId = scanner.nextInt();
+            scanner.nextLine();
+
+            System.out.print("Enter Student Name: ");
+            String studentName = scanner.nextLine();
+
+            System.out.print("Enter Total Classes: ");
+            int totalClasses = scanner.nextInt();
+
+            System.out.print("Enter Attended Classes: ");
+            int attendedClasses = scanner.nextInt();
+
+            double percentage = (totalClasses > 0) ? ((double) attendedClasses / totalClasses) * 100.0 : 0.0;
+
+            String insertSQL = "INSERT INTO attendance (attendance_id, student_id, student_name, total_classes, attended_classes, attendance_percentage) VALUES (?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement psInsert = con.prepareStatement(insertSQL)) {
+                psInsert.setInt(1, attendanceId);
+                psInsert.setInt(2, studentId);
+                psInsert.setString(3, studentName);
+                psInsert.setInt(4, totalClasses);
+                psInsert.setInt(5, attendedClasses);
+                psInsert.setDouble(6, percentage);
+
+                if (psInsert.executeUpdate() > 0) {
+                    System.out.println("\nAttendance record inserted successfully! Calculated Percentage: " + String.format("%.2f", percentage) + "%");
+                }
+            }
+
+            System.out.println("\n--- All Attendance Records ---");
+            try (PreparedStatement psAll = con.prepareStatement("SELECT * FROM attendance");
+                 ResultSet rsAll = psAll.executeQuery()) {
+                displayResults(rsAll);
+            }
+
+            System.out.print("\nEnter Student ID to search attendance: ");
+            int searchId = scanner.nextInt();
+
+            try (PreparedStatement psSearch = con.prepareStatement("SELECT * FROM attendance WHERE student_id = ?")) {
+                psSearch.setInt(1, searchId);
+                try (ResultSet rsSearch = psSearch.executeQuery()) {
+                    displayResults(rsSearch);
+                }
+            }
+
+            System.out.print("\nEnter Student ID to update attendance after a new class: ");
+            int updateId = scanner.nextInt();
+            scanner.nextLine();
+
+            System.out.print("Was the student present in the new class? (yes/no): ");
+            String presentInput = scanner.nextLine();
+            int attendedIncrement = presentInput.equalsIgnoreCase("yes") ? 1 : 0;
+
+            String fetchSQL = "SELECT total_classes, attended_classes FROM attendance WHERE student_id = ?";
+            try (PreparedStatement psFetch = con.prepareStatement(fetchSQL)) {
+                psFetch.setInt(1, updateId);
+                try (ResultSet rsFetch = psFetch.executeQuery()) {
+                    if (rsFetch.next()) {
+                        int newTotal = rsFetch.getInt("total_classes") + 1;
+                        int newAttended = rsFetch.getInt("attended_classes") + attendedIncrement;
+                        double newPercentage = ((double) newAttended / newTotal) * 100.0;
+
+                        String updateSQL = "UPDATE attendance SET total_classes = ?, attended_classes = ?, attendance_percentage = ? WHERE student_id = ?";
+                        try (PreparedStatement psUpdate = con.prepareStatement(updateSQL)) {
+                            psUpdate.setInt(1, newTotal);
+                            psUpdate.setInt(2, newAttended);
+                            psUpdate.setDouble(3, newPercentage);
+                            psUpdate.setInt(4, updateId);
+
+                            if (psUpdate.executeUpdate() > 0) {
+                                System.out.println("Attendance updated! New Percentage: " + String.format("%.2f", newPercentage) + "%");
+                            }
+                        }
+                    } else {
+                        System.out.println("Student ID not found.");
+                    }
+                }
+            }
+
+            System.out.println("\n--- Students with Attendance Below 75% ---");
+            try (PreparedStatement psBelow75 = con.prepareStatement("SELECT * FROM attendance WHERE attendance_percentage < 75");
+                 ResultSet rsBelow75 = psBelow75.executeQuery()) {
+                displayResults(rsBelow75);
+            }
+
+            System.out.println("\n--- Students with Attendance Above 90% ---");
+            try (PreparedStatement psAbove90 = con.prepareStatement("SELECT * FROM attendance WHERE attendance_percentage > 90");
+                 ResultSet rsAbove90 = psAbove90.executeQuery()) {
+                displayResults(rsAbove90);
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static void displayResults(ResultSet rs) throws SQLException {
+        boolean found = false;
+        while (rs.next()) {
+            found = true;
+            System.out.println(
+                "Attendance ID: " + rs.getInt("attendance_id") +
+                " | Student ID: " + rs.getInt("student_id") +
+                " | Name: " + rs.getString("student_name") +
+                " | Total: " + rs.getInt("total_classes") +
+                " | Attended: " + rs.getInt("attended_classes") +
+                " | Percentage: " + String.format("%.2f", rs.getDouble("attendance_percentage")) + "%"
+            );
+        }
+        if (!found) {
+            System.out.println("No attendance records found.");
+        }
+    }
+}
+```[cite: 17]
