@@ -1,0 +1,121 @@
+import java.sql.*;
+import java.util.Scanner;
+public class BankAccountManagement {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+            System.out.print("Enter Account ID: ");
+            int accountId = scanner.nextInt();
+            scanner.nextLine();
+            System.out.print("Enter Customer Name: ");
+            String customerName = scanner.nextLine();
+            System.out.print("Enter Account Type (Savings/Current): ");
+            String accountType = scanner.nextLine();
+            System.out.print("Enter Initial Balance: ");
+            double balance = scanner.nextDouble();
+            String insertSQL = "INSERT INTO bank_accounts (account_id, customer_name, account_type, balance) VALUES (?, ?, ?, ?)";
+            try (PreparedStatement psInsert = con.prepareStatement(insertSQL)) {
+                psInsert.setInt(1, accountId);
+                psInsert.setString(2, customerName);
+                psInsert.setString(3, accountType);
+                psInsert.setDouble(4, balance);
+                if (psInsert.executeUpdate() > 0) {
+                    System.out.println("\nBank account created successfully!");
+                }
+            }            
+            System.out.println("\n--- All Bank Accounts ---");
+            String selectAllSQL = "SELECT * FROM bank_accounts";
+            try (PreparedStatement psAll = con.prepareStatement(selectAllSQL);
+                 ResultSet rsAll = psAll.executeQuery()) {
+                while (rsAll.next()) {
+                    System.out.println(
+                        "ID: " + rsAll.getInt("account_id") +
+                        " | Name: " + rsAll.getString("customer_name") +
+                        " | Type: " + rsAll.getString("account_type") +
+                        " | Balance: " + rsAll.getDouble("balance")
+                    );
+                }
+            }           
+            System.out.print("\nEnter Account ID to search: ");
+            int searchId = scanner.nextInt();
+            displayAccountById(con, searchId);
+        
+            System.out.print("\nEnter Account ID for deposit: ");
+            int depId = scanner.nextInt();
+            System.out.print("Enter Deposit Amount: ");
+            double depAmount = scanner.nextDouble();
+            if (depAmount > 0) {
+                String depositSQL = "UPDATE bank_accounts SET balance = balance + ? WHERE account_id = ?";
+                try (PreparedStatement psDep = con.prepareStatement(depositSQL)) {
+                    psDep.setDouble(1, depAmount);
+                    psDep.setInt(2, depId);
+
+                    if (psDep.executeUpdate() > 0) {
+                        System.out.println("Deposit successful!");
+                        displayAccountById(con, depId);
+                    } else {
+                        System.out.println("Account ID not found.");
+                    }
+                }
+            } else {
+                System.out.println("Invalid deposit amount.");
+            }
+    
+            System.out.print("\nEnter Account ID for withdrawal: ");
+            int withId = scanner.nextInt();
+            System.out.print("Enter Withdrawal Amount: ");
+            double withAmount = scanner.nextDouble();
+            String checkBalSQL = "SELECT balance FROM bank_accounts WHERE account_id = ?";
+            try (PreparedStatement psCheck = con.prepareStatement(checkBalSQL)) {
+                psCheck.setInt(1, withId);
+                try (ResultSet rsBal = psCheck.executeQuery()) {
+                    if (rsBal.next()) {
+                        double currentBalance = rsBal.getDouble("balance");
+                        if (withAmount <= 0) {
+                            System.out.println("Invalid withdrawal amount.");
+                        } else if (withAmount > currentBalance) {
+                            System.out.println("Withdrawal failed! Insufficient balance (Available: " + currentBalance + ").");
+                        } else {
+                            String withdrawSQL = "UPDATE bank_accounts SET balance = balance - ? WHERE account_id = ?";
+                            try (PreparedStatement psWith = con.prepareStatement(withdrawSQL)) {
+                                psWith.setDouble(1, withAmount);
+                                psWith.setInt(2, withId);
+                                psWith.executeUpdate();
+
+                                System.out.println("Withdrawal successful!");
+                                displayAccountById(con, withId);
+                            }
+                        }
+                    } else {
+                        System.out.println("Account ID not found.");
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+    private static void displayAccountById(Connection con, int id) throws SQLException {
+        String query = "SELECT * FROM bank_accounts WHERE account_id = ?";
+        try (PreparedStatement ps = con.prepareStatement(query)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    System.out.println(
+                        "Account ID: " + rs.getInt("account_id") +
+                        " | Name: " + rs.getString("customer_name") +
+                        " | Type: " + rs.getString("account_type") +
+                        " | Updated Balance: " + rs.getDouble("balance")
+                    );
+                } else {
+                    System.out.println("No account found with ID: " + id);
+                }
+            }
+        }
+    }
+}
