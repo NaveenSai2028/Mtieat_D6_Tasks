@@ -9,7 +9,7 @@ public class Order_management {
 
         String url = "jdbc:mysql://localhost:3306/navee";
         String username = "root";
-        String password = "Hari@9515";
+        String password = "12345";
 
         try {
             Connection con = DriverManager.getConnection(url, username, password);
