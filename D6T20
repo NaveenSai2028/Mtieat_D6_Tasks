@@ -1,0 +1,256 @@
+SQL QUERY 
+
+
+
+
+USE navee_db;
+
+DROP TABLE IF EXISTS employee;
+
+CREATE TABLE employee (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(100),
+    department VARCHAR(50),
+    designation VARCHAR(50),
+    salary DOUBLE,
+    email VARCHAR(100)
+);
+
+
+
+
+
+
+
+JAVA CODE WITH JDBC CONNECTIONS
+
+
+
+
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class EmployeeManagementSystem {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+            int choice;
+
+            do {
+                System.out.println("\n========== EMPLOYEE MANAGEMENT SYSTEM ==========");
+                System.out.println("1. Add Employee");
+                System.out.println("2. View All Employees");
+                System.out.println("3. Search Employee");
+                System.out.println("4. Update Employee Details");
+                System.out.println("5. Update Employee Salary");
+                System.out.println("6. Delete Employee");
+                System.out.println("7. Display Employees by Department");
+                System.out.println("8. Display Highest Paid Employee");
+                System.out.println("9. Display Average Salary");
+                System.out.println("0. Exit");
+                System.out.print("Enter your choice: ");
+                choice = scanner.nextInt();
+                scanner.nextLine();
+
+                switch (choice) {
+                    case 1:
+                        System.out.print("Enter Employee ID: ");
+                        int id = scanner.nextInt();
+                        scanner.nextLine();
+
+                        System.out.print("Enter Employee Name: ");
+                        String name = scanner.nextLine();
+
+                        System.out.print("Enter Department: ");
+                        String dept = scanner.nextLine();
+
+                        System.out.print("Enter Designation: ");
+                        String desig = scanner.nextLine();
+
+                        System.out.print("Enter Salary: ");
+                        double salary = scanner.nextDouble();
+                        scanner.nextLine();
+
+                        System.out.print("Enter Email: ");
+                        String email = scanner.nextLine();
+
+                        String insertSQL = "INSERT INTO employee (emp_id, emp_name, department, designation, salary, email) VALUES (?, ?, ?, ?, ?, ?)";
+                        try (PreparedStatement ps = con.prepareStatement(insertSQL)) {
+                            ps.setInt(1, id);
+                            ps.setString(2, name);
+                            ps.setString(3, dept);
+                            ps.setString(4, desig);
+                            ps.setDouble(5, salary);
+                            ps.setString(6, email);
+
+                            if (ps.executeUpdate() > 0) {
+                                System.out.println("Employee added successfully!");
+                            }
+                        }
+                        break;
+
+                    case 2:
+                        System.out.println("\n--- All Employees ---");
+                        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM employee");
+                             ResultSet rs = ps.executeQuery()) {
+                            displayResults(rs);
+                        }
+                        break;
+
+                    case 3:
+                        System.out.print("Enter Employee ID to search: ");
+                        int searchId = scanner.nextInt();
+                        scanner.nextLine();
+
+                        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM employee WHERE emp_id = ?")) {
+                            ps.setInt(1, searchId);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                displayResults(rs);
+                            }
+                        }
+                        break;
+
+                    case 4:
+                        System.out.print("Enter Employee ID to update details: ");
+                        int updId = scanner.nextInt();
+                        scanner.nextLine();
+
+                        System.out.print("Enter New Name: ");
+                        String newName = scanner.nextLine();
+
+                        System.out.print("Enter New Department: ");
+                        String newDept = scanner.nextLine();
+
+                        System.out.print("Enter New Designation: ");
+                        String newDesig = scanner.nextLine();
+
+                        System.out.print("Enter New Email: ");
+                        String newEmail = scanner.nextLine();
+
+                        String updateDetailsSQL = "UPDATE employee SET emp_name = ?, department = ?, designation = ?, email = ? WHERE emp_id = ?";
+                        try (PreparedStatement ps = con.prepareStatement(updateDetailsSQL)) {
+                            ps.setString(1, newName);
+                            ps.setString(2, newDept);
+                            ps.setString(3, newDesig);
+                            ps.setString(4, newEmail);
+                            ps.setInt(5, updId);
+
+                            if (ps.executeUpdate() > 0) {
+                                System.out.println("Employee details updated successfully!");
+                            } else {
+                                System.out.println("Employee ID not found.");
+                            }
+                        }
+                        break;
+
+                    case 5:
+                        System.out.print("Enter Employee ID to update salary: ");
+                        int salId = scanner.nextInt();
+
+                        System.out.print("Enter New Salary: ");
+                        double newSal = scanner.nextDouble();
+                        scanner.nextLine();
+
+                        String updateSalSQL = "UPDATE employee SET salary = ? WHERE emp_id = ?";
+                        try (PreparedStatement ps = con.prepareStatement(updateSalSQL)) {
+                            ps.setDouble(1, newSal);
+                            ps.setInt(2, salId);
+
+                            if (ps.executeUpdate() > 0) {
+                                System.out.println("Employee salary updated successfully!");
+                            } else {
+                                System.out.println("Employee ID not found.");
+                            }
+                        }
+                        break;
+
+                    case 6:
+                        System.out.print("Enter Employee ID to delete: ");
+                        int delId = scanner.nextInt();
+                        scanner.nextLine();
+
+                        try (PreparedStatement ps = con.prepareStatement("DELETE FROM employee WHERE emp_id = ?")) {
+                            ps.setInt(1, delId);
+
+                            if (ps.executeUpdate() > 0) {
+                                System.out.println("Employee deleted successfully!");
+                            } else {
+                                System.out.println("Employee ID not found.");
+                            }
+                        }
+                        break;
+
+                    case 7:
+                        System.out.print("Enter Department Name: ");
+                        String searchDept = scanner.nextLine();
+
+                        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM employee WHERE department = ?")) {
+                            ps.setString(1, searchDept);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                displayResults(rs);
+                            }
+                        }
+                        break;
+
+                    case 8:
+                        System.out.println("\n--- Highest Paid Employee ---");
+                        String maxSQL = "SELECT * FROM employee WHERE salary = (SELECT MAX(salary) FROM employee)";
+                        try (PreparedStatement ps = con.prepareStatement(maxSQL);
+                             ResultSet rs = ps.executeQuery()) {
+                            displayResults(rs);
+                        }
+                        break;
+
+                    case 9:
+                        String avgSQL = "SELECT AVG(salary) AS avg_sal FROM employee";
+                        try (PreparedStatement ps = con.prepareStatement(avgSQL);
+                             ResultSet rs = ps.executeQuery()) {
+                            if (rs.next()) {
+                                System.out.println("Average Employee Salary: " + String.format("%.2f", rs.getDouble("avg_sal")));
+                            }
+                        }
+                        break;
+
+                    case 0:
+                        System.out.println("Exiting Employee Management System...");
+                        break;
+
+                    default:
+                        System.out.println("Invalid choice! Please try again.");
+                }
+            } while (choice != 0);
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static void displayResults(ResultSet rs) throws SQLException {
+        boolean found = false;
+        while (rs.next()) {
+            found = true;
+            System.out.println(
+                "ID: " + rs.getInt("emp_id") +
+                " | Name: " + rs.getString("emp_name") +
+                " | Dept: " + rs.getString("department") +
+                " | Designation: " + rs.getString("designation") +
+                " | Salary: " + rs.getDouble("salary") +
+                " | Email: " + rs.getString("email")
+            );
+        }
+        if (!found) {
+            System.out.println("No employee records found.");
+        }
+    }
+}
+
+
+
