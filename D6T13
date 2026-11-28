@@ -1,0 +1,75 @@
+SQL QUERIES
+
+USE navee_db;
+
+CREATE TABLE product (
+    product_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    category VARCHAR(50),
+    price DOUBLE
+);
+
+INSERT INTO product VALUES
+(1, 'Wireless Mouse', 'Accessories', 599),
+(2, 'Mechanical Keyboard', 'Accessories', 2499),
+(3, 'USB-C Hub', 'Accessories', 1299),
+(4, 'Laptop Stand', 'Accessories', 899),
+(5, '24-inch Monitor', 'Electronics', 11500),
+(6, 'Bluetooth Earbuds', 'Audio', 1799),
+(7, 'External SSD 1TB', 'Storage', 7499),
+(8, 'Webcam 1080p', 'Electronics', 2199),
+(9, 'Gaming Headset', 'Audio', 3299),
+(10, 'Smartwatch', 'Wearables', 4999);
+
+
+
+JAVA CODE WITH JDBC CONNECTION
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class SearchProductsByPrice {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+            System.out.print("Enter Minimum Price: ");
+            double minPrice = scanner.nextDouble();
+
+            System.out.print("Enter Maximum Price: ");
+            double maxPrice = scanner.nextDouble();
+
+            String searchSQL = "SELECT product_name, price FROM product WHERE price BETWEEN ? AND ?";
+            try (PreparedStatement ps = con.prepareStatement(searchSQL)) {
+                ps.setDouble(1, minPrice);
+                ps.setDouble(2, maxPrice);
+
+                try (ResultSet rs = ps.executeQuery()) {
+                    System.out.println("\n--- Products Within Price Range (" + minPrice + " - " + maxPrice + ") ---");
+                    boolean found = false;
+
+                    while (rs.next()) {
+                        found = true;
+                        System.out.println(
+                            "Product: " + rs.getString("product_name") +
+                            " | Price: " + rs.getDouble("price")
+                        );
+                    }
+
+                    if (!found) {
+                        System.out.println("No products are available in that price range.");
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+}
