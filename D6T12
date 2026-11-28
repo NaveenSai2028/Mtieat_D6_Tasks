@@ -1,0 +1,138 @@
+SQL QUERY
+
+USE navee_db;
+
+CREATE TABLE electricity_bills (
+    bill_id INT PRIMARY KEY,
+    customer_name VARCHAR(100),
+    units_consumed INT,
+    amount DOUBLE,
+    payment_status VARCHAR(20)
+);
+
+
+JAVA CODE WITH JDBC
+
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class ElectricityBillManagement {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.print("Enter Bill ID: ");
+            int billId = scanner.nextInt();
+            scanner.nextLine();
+
+            System.out.print("Enter Customer Name: ");
+            String customerName = scanner.nextLine();
+
+            System.out.print("Enter Units Consumed: ");
+            int unitsConsumed = scanner.nextInt();
+
+            System.out.print("Enter Bill Amount: ");
+            double amount = scanner.nextDouble();
+            scanner.nextLine();
+
+            System.out.print("Enter Payment Status (Paid/Unpaid): ");
+            String paymentStatus = scanner.nextLine();
+
+            String insertSQL = "INSERT INTO electricity_bills (bill_id, customer_name, units_consumed, amount, payment_status) VALUES (?, ?, ?, ?, ?)";
+            try (PreparedStatement psInsert = con.prepareStatement(insertSQL)) {
+                psInsert.setInt(1, billId);
+                psInsert.setString(2, customerName);
+                psInsert.setInt(3, unitsConsumed);
+                psInsert.setDouble(4, amount);
+                psInsert.setString(5, paymentStatus);
+
+                if (psInsert.executeUpdate() > 0) {
+                    System.out.println("\nElectricity bill inserted successfully!");
+                }
+            }
+
+            System.out.println("\n--- All Electricity Bills ---");
+            try (PreparedStatement psAll = con.prepareStatement("SELECT * FROM electricity_bills");
+                 ResultSet rsAll = psAll.executeQuery()) {
+                displayResults(rsAll);
+            }
+
+
+            System.out.print("\nEnter Bill ID to search: ");
+            int searchId = scanner.nextInt();
+            scanner.nextLine();
+
+            try (PreparedStatement psSearch = con.prepareStatement("SELECT * FROM electricity_bills WHERE bill_id = ?")) {
+                psSearch.setInt(1, searchId);
+                try (ResultSet rsSearch = psSearch.executeQuery()) {
+                    displayResults(rsSearch);
+                }
+            }
+
+            System.out.println("\n--- Unpaid Electricity Bills ---");
+            try (PreparedStatement psUnpaid = con.prepareStatement("SELECT * FROM electricity_bills WHERE payment_status = 'Unpaid'");
+                 ResultSet rsUnpaid = psUnpaid.executeQuery()) {
+                displayResults(rsUnpaid);
+            }
+
+            System.out.println("\n--- Customers Consuming > 200 Units ---");
+            try (PreparedStatement psUnits = con.prepareStatement("SELECT * FROM electricity_bills WHERE units_consumed > 200");
+                 ResultSet rsUnits = psUnits.executeQuery()) {
+                displayResults(rsUnits);
+            }
+
+            System.out.print("\nEnter Bill ID to mark as Paid: ");
+            int payBillId = scanner.nextInt();
+
+            String updateSQL = "UPDATE electricity_bills SET payment_status = 'Paid' WHERE bill_id = ?";
+            try (PreparedStatement psUpdate = con.prepareStatement(updateSQL)) {
+                psUpdate.setInt(1, payBillId);
+
+                if (psUpdate.executeUpdate() > 0) {
+                    System.out.println("Payment status updated to Paid!");
+                } else {
+                    System.out.println("Bill ID not found.");
+                }
+            }
+
+           
+            System.out.println("\n--- Total Unpaid Bills Amount ---");
+            String totalUnpaidSQL = "SELECT SUM(amount) AS total_unpaid FROM electricity_bills WHERE payment_status = 'Unpaid'";
+            try (PreparedStatement psTotal = con.prepareStatement(totalUnpaidSQL);
+                 ResultSet rsTotal = psTotal.executeQuery()) {
+                if (rsTotal.next()) {
+                    System.out.println("Total Unpaid Amount: " + rsTotal.getDouble("total_unpaid"));
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static void displayResults(ResultSet rs) throws SQLException {
+        boolean found = false;
+        while (rs.next()) {
+            found = true;
+            System.out.println(
+                "Bill ID: " + rs.getInt("bill_id") +
+                " | Customer: " + rs.getString("customer_name") +
+                " | Units: " + rs.getInt("units_consumed") +
+                " | Amount: " + rs.getDouble("amount") +
+                " | Status: " + rs.getString("payment_status")
+            );
+        }
+        if (!found) {
+            System.out.println("No bill records found.");
+        }
+    }
+}
+```[cite: 17]
