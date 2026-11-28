@@ -1,0 +1,149 @@
+import java.sql.*;
+import java.util.Scanner;
+
+public class OnlineOrderManagement {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            
+            System.out.print("Enter Order ID: ");
+            int orderId = scanner.nextInt();
+            scanner.nextLine();
+
+            System.out.print("Enter Customer Name: ");
+            String customerName = scanner.nextLine();
+
+            System.out.print("Enter Product Name: ");
+            String productName = scanner.nextLine();
+
+            System.out.print("Enter Quantity: ");
+            int quantity = scanner.nextInt();
+
+            System.out.print("Enter Total Amount: ");
+            double totalAmount = scanner.nextDouble();
+            scanner.nextLine();
+
+            System.out.print("Enter Order Status (Pending/Shipped/Delivered/Cancelled): ");
+            String orderStatus = scanner.nextLine();
+
+            String insertSQL = "INSERT INTO orders (order_id, customer_name, product_name, quantity, total_amount, order_status) VALUES (?, ?, ?, ?, ?, ?)";
+            try (PreparedStatement psInsert = con.prepareStatement(insertSQL)) {
+                psInsert.setInt(1, orderId);
+                psInsert.setString(2, customerName);
+                psInsert.setString(3, productName);
+                psInsert.setInt(4, quantity);
+                psInsert.setDouble(5, totalAmount);
+                psInsert.setString(6, orderStatus);
+
+                if (psInsert.executeUpdate() > 0) {
+                    System.out.println("\nOrder placed successfully!");
+                }
+            }
+
+            
+            System.out.println("\n--- All Orders ---");
+            String selectAllSQL = "SELECT * FROM orders";
+            try (PreparedStatement psAll = con.prepareStatement(selectAllSQL);
+                 ResultSet rsAll = psAll.executeQuery()) {
+                displayResults(rsAll);
+            }
+
+            
+            System.out.print("\nEnter Order ID to search: ");
+            int searchId = scanner.nextInt();
+            scanner.nextLine();
+
+            String searchIdSQL = "SELECT * FROM orders WHERE order_id = ?";
+            try (PreparedStatement psId = con.prepareStatement(searchIdSQL)) {
+                psId.setInt(1, searchId);
+                try (ResultSet rsId = psId.executeQuery()) {
+                    displayResults(rsId);
+                }
+            }
+
+        
+            System.out.print("\nEnter Customer Name to view orders: ");
+            String searchCustomer = scanner.nextLine();
+
+            String searchCustSQL = "SELECT * FROM orders WHERE customer_name = ?";
+            try (PreparedStatement psCust = con.prepareStatement(searchCustSQL)) {
+                psCust.setString(1, searchCustomer);
+                try (ResultSet rsCust = psCust.executeQuery()) {
+                    displayResults(rsCust);
+                }
+            }
+            
+            System.out.print("\nEnter Order ID to update status: ");
+            int updateId = scanner.nextInt();
+            scanner.nextLine();
+
+            System.out.print("Enter New Order Status (Pending/Shipped/Delivered/Cancelled): ");
+            String newStatus = scanner.nextLine();
+
+            String updateSQL = "UPDATE orders SET order_status = ? WHERE order_id = ?";
+            try (PreparedStatement psUpdate = con.prepareStatement(updateSQL)) {
+                psUpdate.setString(1, newStatus);
+                psUpdate.setInt(2, updateId);
+
+                if (psUpdate.executeUpdate() > 0) {
+                    System.out.println("Order status updated successfully!");
+                } else {
+                    System.out.println("Order ID not found.");
+                }
+            }
+
+            
+            System.out.println("\n--- Pending Orders ---");
+            String pendingSQL = "SELECT * FROM orders WHERE order_status = 'Pending'";
+            try (PreparedStatement psPending = con.prepareStatement(pendingSQL);
+                 ResultSet rsPending = psPending.executeQuery()) {
+                displayResults(rsPending);
+            }
+
+            
+            System.out.print("\nEnter Order ID to delete (must have 'Cancelled' status): ");
+            int deleteId = scanner.nextInt();
+
+            String deleteSQL = "DELETE FROM orders WHERE order_id = ? AND order_status = 'Cancelled'";
+            try (PreparedStatement psDelete = con.prepareStatement(deleteSQL)) {
+                psDelete.setInt(1, deleteId);
+
+                int deletedRows = psDelete.executeUpdate();
+                if (deletedRows > 0) {
+                    System.out.println("Cancelled order deleted successfully!");
+                } else {
+                    System.out.println("No cancelled order found with ID: " + deleteId);
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static void displayResults(ResultSet rs) throws SQLException {
+        boolean found = false;
+        while (rs.next()) {
+            found = true;
+            System.out.println(
+                "Order ID: " + rs.getInt("order_id") +
+                " | Customer: " + rs.getString("customer_name") +
+                " | Product: " + rs.getString("product_name") +
+                " | Qty: " + rs.getInt("quantity") +
+                " | Total: " + rs.getDouble("total_amount") +
+                " | Status: " + rs.getString("order_status")
+            );
+        }
+        if (!found) {
+            System.out.println("No orders found.");
+        }
+    }
+}
