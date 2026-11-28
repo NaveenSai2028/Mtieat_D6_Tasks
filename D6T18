@@ -1,0 +1,112 @@
+SQL QUERIES
+
+USE navee_db;
+
+CREATE TABLE sales (
+    sale_id INT PRIMARY KEY,
+    product_name VARCHAR(100),
+    amount DOUBLE,
+    sale_date DATE
+);
+
+INSERT INTO sales VALUES
+(1, 'Laptop', 55000, '2026-11-25'),
+(2, 'Wireless Mouse', 650, '2026-11-25'),
+(3, 'Mechanical Keyboard', 2500, '2026-11-25'),
+(4, 'Monitor 24-inch', 12000, '2026-11-26'),
+(5, 'USB-C Hub', 1300, '2026-11-26'),
+(6, 'External SSD 1TB', 7500, '2026-11-26'),
+(7, 'Bluetooth Earbuds', 1800, '2026-11-27'),
+(8, 'Gaming Headset', 3400, '2026-11-27'),
+(9, 'Webcam 1080p', 2200, '2026-11-27'),
+(10, 'Smartwatch', 5000, '2026-11-27'),
+(11, 'Laptop Stand', 900, '2026-11-28'),
+(12, 'Tablet', 24000, '2026-11-28'),
+(13, 'Phone Charger', 800, '2026-11-28'),
+(14, 'Power Bank', 1600, '2026-11-28'),
+(15, 'Desk Lamp', 1100, '2026-11-28');
+
+
+
+JAVA CODE WITH JDBC CONNECTIONS
+
+
+import java.sql.*;
+import java.util.Scanner;
+
+public class SalesRevenueReport {
+    static final String URL = "jdbc:mysql://localhost:3306/navee_db";
+    static final String USER = "root";
+    static final String PASS = "12345";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        try (Connection con = DriverManager.getConnection(URL, USER, PASS)) {
+
+            System.out.println("--- All Sales Records ---");
+            String selectAllSQL = "SELECT * FROM sales";
+            try (PreparedStatement psAll = con.prepareStatement(selectAllSQL);
+                 ResultSet rsAll = psAll.executeQuery()) {
+                while (rsAll.next()) {
+                    System.out.println(
+                        "Sale ID: " + rsAll.getInt("sale_id") +
+                        " | Product: " + rsAll.getString("product_name") +
+                        " | Amount: " + rsAll.getDouble("amount") +
+                        " | Date: " + rsAll.getDate("sale_date")
+                    );
+                }
+            }
+
+            System.out.println("\n--- Sales Summary Report ---");
+            String summarySQL = "SELECT SUM(amount) AS total_rev, " +
+                                "AVG(amount) AS avg_sale, " +
+                                "MAX(amount) AS max_sale, " +
+                                "MIN(amount) AS min_sale, " +
+                                "COUNT(*) AS total_txns " +
+                                "FROM sales";
+            try (PreparedStatement psSummary = con.prepareStatement(summarySQL);
+                 ResultSet rsSummary = psSummary.executeQuery()) {
+                if (rsSummary.next()) {
+                    System.out.println("Total Revenue: " + rsSummary.getDouble("total_rev"));
+                    System.out.println("Average Sales Amount: " + String.format("%.2f", rsSummary.getDouble("avg_sale")));
+                    System.out.println("Highest Sales Amount: " + rsSummary.getDouble("max_sale"));
+                    System.out.println("Lowest Sales Amount: " + rsSummary.getDouble("min_sale"));
+                    System.out.println("Total Number of Transactions: " + rsSummary.getInt("total_txns"));
+                }
+            }
+
+            System.out.print("\nEnter Date to view sales (YYYY-MM-DD): ");
+            String searchDate = scanner.nextLine();
+
+            String dateSQL = "SELECT * FROM sales WHERE sale_date = ?";
+            try (PreparedStatement psDate = con.prepareStatement(dateSQL)) {
+                psDate.setDate(1, Date.valueOf(searchDate));
+
+                try (ResultSet rsDate = psDate.executeQuery()) {
+                    System.out.println("\n--- Sales Records on " + searchDate + " ---");
+                    boolean found = false;
+                    while (rsDate.next()) {
+                        found = true;
+                        System.out.println(
+                            "Sale ID: " + rsDate.getInt("sale_id") +
+                            " | Product: " + rsDate.getString("product_name") +
+                            " | Amount: " + rsDate.getDouble("amount") +
+                            " | Date: " + rsDate.getDate("sale_date")
+                        );
+                    }
+                    if (!found) {
+                        System.out.println("No sales records found for this date.");
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Database Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid date format. Please use YYYY-MM-DD.");
+        } finally {
+            scanner.close();
+        }
+    }
+}
